@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useId } from 'react'
 import { useTokenBalances, type TokenInfo } from '../hooks/useTokenBalances'
 
 interface TokenSelectorProps {
@@ -19,6 +19,7 @@ export function TokenSelector({
     const { tokens, isLoading, refetch } = useTokenBalances(userAddress)
     const [customAddress, setCustomAddress] = useState('')
     const [searchQuery, setSearchQuery] = useState('')
+    const customTokenId = useId()
 
     const toggleToken = (address: string) => {
         if (selectedTokens.includes(address)) {
@@ -184,6 +185,7 @@ export function TokenSelector({
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search tokens..."
                             aria-label="Search tokens by symbol or address"
+                            aria-describedby={otherTokens.length === 0 ? "no-results" : undefined}
                             className="w-full p-2.5 pl-9 bg-slate-800/50 border border-white/10 rounded-lg text-white placeholder-slate-500 text-xs focus:ring-2 focus:ring-cyan-500 focus:border-transparent"
                         />
                         <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -199,7 +201,13 @@ export function TokenSelector({
                             </button>
                         )}
                     </div>
-                    <div className="space-y-2">
+
+                    {/* Live Region for Screen Readers */}
+                    <div className="sr-only" aria-live="polite">
+                        {searchQuery ? `${otherTokens.length} tokens found` : ''}
+                    </div>
+
+                    <ul className="space-y-2" role="list">
                         {otherTokens.length > 0 ? (
                             otherTokens.map((token) => (
                                 <TokenRow
@@ -211,11 +219,18 @@ export function TokenSelector({
                                 />
                             ))
                         ) : searchQuery ? (
-                            <p className="text-center text-slate-500 text-xs py-3">
-                                No tokens match "{searchQuery}"
-                            </p>
+                            <li id="no-results" className="text-center text-slate-500 text-xs py-4 flex flex-col items-center gap-2">
+                                <span className="text-lg">🔍</span>
+                                <span>No tokens match "{searchQuery}"</span>
+                                <button
+                                    onClick={() => setSearchQuery('')}
+                                    className="text-cyan-400 hover:underline"
+                                >
+                                    Clear search
+                                </button>
+                            </li>
                         ) : null}
-                    </div>
+                    </ul>
                 </div>
             )}
 
@@ -236,11 +251,11 @@ export function TokenSelector({
                     <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                     </svg>
-                    <label htmlFor="custom-token-input" className="text-xs text-slate-400">Add Custom Token</label>
+                    <label htmlFor={customTokenId} className="text-xs text-slate-400">Add Custom Token</label>
                 </div>
                 <div className="flex gap-2">
                     <input
-                        id="custom-token-input"
+                        id={customTokenId}
                         type="text"
                         value={customAddress}
                         onChange={(e) => setCustomAddress(e.target.value)}
@@ -314,7 +329,7 @@ function TokenRow({
     formatBalance: (balance: string) => string
 }) {
     return (
-        <div className={`flex items-center justify-between p-2 rounded-lg border transition-all duration-200 ${isSelected
+        <li className={`flex items-center justify-between p-2 rounded-lg border transition-all duration-200 ${isSelected
             ? 'bg-cyan-500/10 border-cyan-500/30'
             : 'bg-slate-800/50 border-white/5 hover:border-white/10'
             }`}>
@@ -348,6 +363,6 @@ function TokenRow({
                     )}
                 </button>
             </div>
-        </div>
+        </li>
     )
 }
