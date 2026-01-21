@@ -1,72 +1,100 @@
-import * as React from 'react'
-import { Check } from 'lucide-react'
-import { cn } from '../../lib/utils'
+import * as React from 'react';
+import { Check } from 'lucide-react';
+import { cn } from '../../lib/utils';
 
 export interface Step {
-    id: string
-    title: string
-    description?: string
+  id: string;
+  title: string;
+  description?: string;
 }
 
 export interface StepperProps {
-    steps: Step[]
-    currentStep: number
-    className?: string
-    onStepClick?: (index: number) => void
+  steps: Step[];
+  currentStep: number;
+  className?: string;
 }
 
-export function Stepper({ steps, currentStep, className, onStepClick }: StepperProps) {
-    return (
-        <div className={cn("w-full", className)}>
-            <div className="flex justify-between items-center mb-8 relative">
-                {/* Connecting Line */}
-                <div className="absolute top-1/2 left-0 w-full h-0.5 bg-gray-200 -z-0 -translate-y-1/2" />
+export function Stepper({ steps, currentStep, className }: StepperProps) {
+  // Short labels for mobile - kept from original design to preserve layout
+  const mobileLabels: Record<string, string> = {
+    Welcome: 'Start',
+    'Select Assets': 'Assets',
+    'Activate Plan': 'Activate',
+    'Register Identity': 'Register',
+  };
 
-                {steps.map((step, index) => {
-                    const isCompleted = index < currentStep
-                    const isActive = index === currentStep
+  return (
+    <nav aria-label="Progress" className={cn('mb-6 sm:mb-8', className)}>
+      <ol className="flex items-start justify-between relative px-2 sm:px-0 w-full list-none m-0 p-0">
+        {/* Progress line background */}
+        <div
+          className="absolute top-4 sm:top-5 left-6 right-6 sm:left-5 sm:right-5 h-0.5 bg-slate-700"
+          aria-hidden="true"
+        />
+        {/* Progress line fill */}
+        <div
+          className="absolute top-4 sm:top-5 left-6 sm:left-5 h-0.5 bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-500"
+          style={{
+            width: `calc(${(currentStep / (steps.length - 1)) * 100}% - 24px)`,
+          }}
+          aria-hidden="true"
+        />
+        {steps.map((step, index) => {
+          const isCompleted = index < currentStep;
+          const isCurrent = index === currentStep;
 
-                    return (
-                        <div
-                            key={step.id}
-                            className={cn("relative flex items-center justify-center bg-white z-10 p-1 cursor-pointer transition-colors")}
-                            onClick={() => onStepClick && index <= currentStep && onStepClick(index)}
-                        >
-                            <div
-                                className={cn(
-                                    "w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-xs transition-all duration-200",
-                                    isActive || isCompleted
-                                        ? "bg-blue-600 border-blue-600 text-white"
-                                        : "bg-white border-gray-300 text-gray-500"
-                                )}
-                            >
-                                {isCompleted ? (
-                                    <Check className="w-4 h-4" />
-                                ) : (
-                                    <span>{index + 1}</span>
-                                )}
-                            </div>
+          return (
+            <li
+              key={step.id}
+              className="relative flex flex-col items-center z-10 flex-1"
+            >
+              <div
+                className="group flex flex-col items-center"
+                aria-current={isCurrent ? 'step' : undefined}
+              >
+                <span className="sr-only">
+                  {isCompleted
+                    ? 'Completed: '
+                    : isCurrent
+                      ? 'Current: '
+                      : 'Upcoming: '}
+                  {step.title}
+                </span>
 
-                            {/* Label */}
-                            <div className="absolute top-10 whitespace-nowrap text-xs font-medium text-center">
-                                <span className={cn(
-                                    isActive ? "text-blue-600" : isCompleted ? "text-gray-900" : "text-gray-400"
-                                )}>
-                                    {step.title}
-                                </span>
-                            </div>
-                        </div>
-                    )
-                })}
-            </div>
-        </div>
-    )
-}
-
-export function StepContent({ children, className }: { children: React.ReactNode, className?: string }) {
-    return (
-        <div className={cn("mt-4 animate-in fade-in slide-in-from-right-4 duration-300", className)}>
-            {children}
-        </div>
-    )
+                <div
+                  className={cn(
+                    'w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-xs sm:text-sm transition-all duration-300',
+                    isCompleted
+                      ? 'bg-gradient-to-r from-emerald-500 to-green-500 text-white shadow-lg shadow-emerald-500/30'
+                      : isCurrent
+                        ? 'bg-gradient-to-r from-cyan-600 to-blue-600 text-white shadow-lg shadow-cyan-500/30 ring-2 sm:ring-4 ring-cyan-500/20'
+                        : 'bg-slate-700 text-slate-400',
+                  )}
+                  aria-hidden="true"
+                >
+                  {isCompleted ? (
+                    <Check className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={3} />
+                  ) : (
+                    <span>{index + 1}</span>
+                  )}
+                </div>
+                <span
+                  className={cn(
+                    'mt-1.5 sm:mt-2 text-[10px] sm:text-xs font-medium text-center leading-tight max-w-[60px] sm:max-w-none transition-colors duration-300',
+                    index <= currentStep ? 'text-white' : 'text-slate-500',
+                  )}
+                  aria-hidden="true"
+                >
+                  <span className="sm:hidden">
+                    {mobileLabels[step.title] || step.title}
+                  </span>
+                  <span className="hidden sm:inline">{step.title}</span>
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
 }
